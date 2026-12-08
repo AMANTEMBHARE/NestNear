@@ -39,10 +39,11 @@ export function loadEnv() {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Invalid environment configuration: ${issues}`);
   }
-  cached = parsed.data;
-  if (cached.NODE_ENV === 'production' && cached.COOKIE_SAMESITE === 'none' && !cached.COOKIE_SECURE) {
+  const env = parsed.data;
+  if (env.NODE_ENV === 'production' && env.COOKIE_SAMESITE === 'none' && !env.COOKIE_SECURE) {
     throw new Error('COOKIE_SAMESITE=none requires COOKIE_SECURE=true in production');
   }
+  cached = env;
   return cached;
 }
 

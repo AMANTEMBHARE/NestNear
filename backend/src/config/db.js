@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { getEnv } from './env.js';
 import { logger } from './logger.js';
+import * as models from '../models/index.js';
 
 export async function connectDb() {
   const { MONGODB_URI, NODE_ENV } = getEnv();
@@ -8,7 +9,10 @@ export async function connectDb() {
   await mongoose.connect(MONGODB_URI, {
     autoIndex: NODE_ENV !== 'production',
   });
-  logger.info({ uri: MONGODB_URI.replace(/\/\/.*@/, '//***@') }, 'MongoDB connected');
+  if (NODE_ENV === 'production') {
+    await Promise.all(Object.values(models).map((model) => model.createIndexes()));
+  }
+  logger.info('MongoDB ready');
 }
 
 export async function disconnectDb() {

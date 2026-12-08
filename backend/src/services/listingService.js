@@ -10,6 +10,7 @@ function inrToPaise(value) {
 
 export function listingToClient(listing) {
   const obj = typeof listing.toObject === 'function' ? listing.toObject() : { ...listing };
+  delete obj.closedForCapacity;
   obj.rentInr = (obj.rentPaise ?? 0) / 100;
   obj.depositInr = (obj.depositPaise ?? 0) / 100;
   obj.currency = 'INR';
@@ -111,6 +112,7 @@ export async function assertListingOwner(listingId, user) {
 export async function updateListing(listing, body) {
   const data = mapListingInput(body);
   Object.assign(listing, data);
+  if (data.isAvailable !== undefined) listing.closedForCapacity = false;
   if (listing.status === LISTING_STATUS.REJECTED) listing.status = LISTING_STATUS.PENDING;
   await listing.save();
   return listing;

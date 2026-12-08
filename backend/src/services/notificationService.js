@@ -1,7 +1,7 @@
 import { Notification } from '../models/Notification.js';
 
-export async function notifyUser({ userId, title, body, type, meta = {} }) {
-  return Notification.create({ user: userId, title, body, type, meta });
+export async function notifyUser({ userId, title, body, type, meta = {} }, session) {
+  return new Notification({ user: userId, title, body, type, meta }).save({ session });
 }
 
 export async function listNotifications(userId, { unreadOnly, skip, limit }) {

@@ -51,11 +51,16 @@ export function createApp() {
   app.use('/uploads', express.static(uploadAbs));
 
   app.get('/api/v1/health', (_req, res) => {
-    const db = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
-    res.json({
-      success: true,
+    const ready = mongoose.connection.readyState === 1;
+    res.status(ready ? 200 : 503).json({
+      success: ready,
       message: 'NestNear API',
-      data: { status: 'ok', db, currency: 'INR', env: env.NODE_ENV },
+      data: {
+        status: ready ? 'ok' : 'unavailable',
+        db: ready ? 'connected' : 'disconnected',
+        currency: env.CURRENCY,
+        env: env.NODE_ENV,
+      },
     });
   });
 

@@ -3,6 +3,7 @@ import { getCsrfToken } from './format.js';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
 
 let accessToken = null;
+let pendingRefresh = null;
 
 export function setAccessToken(token) {
   accessToken = token;
@@ -44,7 +45,14 @@ export async function api(path, { method = 'GET', body, headers, retry = true } 
   return parse(res);
 }
 
-export async function refreshSession() {
+export function refreshSession() {
+  pendingRefresh ??= requestRefresh().finally(() => {
+    pendingRefresh = null;
+  });
+  return pendingRefresh;
+}
+
+async function requestRefresh() {
   const res = await fetch(`${API_URL}/auth/refresh`, {
     method: 'POST',
     credentials: 'include',

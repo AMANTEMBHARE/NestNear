@@ -34,9 +34,10 @@ const listingSchema = new mongoose.Schema(
     ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
     ratingCount: { type: Number, default: 0, min: 0 },
     isAvailable: { type: Boolean, default: true },
+    closedForCapacity: { type: Boolean, select: false },
     featured: { type: Boolean, default: false },
   },
-  { timestamps: true }
+  { timestamps: true, optimisticConcurrency: true }
 );
 
 listingSchema.index({ title: 'text', city: 'text', locality: 'text' });

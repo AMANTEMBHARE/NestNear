@@ -1,8 +1,8 @@
 import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import Providers from '../components/Providers';
-import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
+import Providers from '@/components/Providers';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],

@@ -28,6 +28,14 @@ export function errorHandler(err, req, res, _next) {
     });
   }
 
+  if (err.name === 'VersionError') {
+    return res.status(409).json({
+      success: false,
+      message: 'This resource changed. Refresh and try again.',
+      code: 'CONFLICT',
+    });
+  }
+
   if (err.code === 11000) {
     return res.status(409).json({
       success: false,

@@ -11,8 +11,8 @@ export const listingBody = z.object({
   address: z.string().trim().min(5).max(240),
   rentInr: z.number().positive().max(1_000_000),
   depositInr: z.number().min(0).max(5_000_000),
-  amenities: z.array(z.enum(AMENITIES)).default([]),
-  genderPreference: z.enum(GENDER_PREFERENCE).default('any'),
+  amenities: z.array(z.enum(AMENITIES)).optional(),
+  genderPreference: z.enum(GENDER_PREFERENCE).optional(),
   occupancy: z.object({
     totalBeds: z.number().int().min(1).max(500),
     availableBeds: z.number().int().min(0).max(500),

@@ -11,7 +11,6 @@
     "test": "npm test --prefix backend && npm test --prefix frontend",
     "test:backend": "npm test --prefix backend",
     "test:frontend": "npm test --prefix frontend",
-    "seed": "npm run seed --prefix backend",
     "create-admin": "npm run create-admin --prefix backend",
     "build": "npm run build --prefix frontend",
     "lint": "npm run lint --prefix frontend"
@@ -20,6 +19,6 @@
     "concurrently": "^9.1.2"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "24.x"
   }
 }

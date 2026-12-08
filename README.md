@@ -17,7 +17,7 @@ A complete full-stack web application for helping students discover, compare, an
 - Save favorites and manage personal collections
 - Submit booking requests (visit or stay)
 - Write and manage reviews for stayed properties
-- Real-time notifications for booking updates
+- In-app notifications for booking updates
 - Comprehensive dashboard with booking history
 
 ### For Service Providers
@@ -39,8 +39,8 @@ A complete full-stack web application for helping students discover, compare, an
 
 ### Prerequisites
 
-- Node.js 18+ and npm
-- MongoDB 4.4+ ( MongoDB Atlas)
+- Node.js 24 and npm
+- MongoDB Atlas or a local MongoDB replica set (booking updates use transactions)
 - Git
 
 ### Installation
@@ -73,7 +73,7 @@ A complete full-stack web application for helping students discover, compare, an
    Configure the following required variables:
    ```env
    # Database
-   MONGODB_URI=mongodb://localhost:27017/nestnear
+   MONGODB_URI=mongodb://localhost:27017/nestnear?replicaSet=rs0
    
    # JWT Secrets (minimum 32 characters each)
    JWT_ACCESS_SECRET=your-super-secure-access-token-secret-key
@@ -93,9 +93,6 @@ A complete full-stack web application for helping students discover, compare, an
    ADMIN_EMAIL=admin@nestnear.com
    ADMIN_PASSWORD=SecurePassword123!
    
-   # Security
-   CSRF_SECRET=your-csrf-secret-key
-   COOKIE_SECRET=your-cookie-signing-secret
    ```
 
 2. **Frontend Environment** (`frontend/.env.local`)
@@ -110,20 +107,12 @@ A complete full-stack web application for helping students discover, compare, an
 
 ### Database Setup
 
-1. **Start MongoDB** (if running locally)
-   ```bash
-   mongod
-   ```
+1. **Connect to MongoDB Atlas or initialize a local MongoDB replica set** using the replica set name in your URI.
 
 2. **Create Admin Account**
    ```bash
    cd backend
    npm run create-admin
-   ```
-
-3. **Seed Development Data** (optional)
-   ```bash
-   npm run seed
    ```
 
 ### Running the Application
@@ -145,7 +134,7 @@ A complete full-stack web application for helping students discover, compare, an
 3. **Access the application**
    - **Student/Provider Registration**: http://localhost:3000/register
    - **Login**: http://localhost:3000/login
-   - **Admin Dashboard**: http://localhost:3000/admin (use seeded admin credentials)
+   - **Admin Dashboard**: http://localhost:3000/admin (use the account created by `npm run create-admin`)
    - **API Documentation**: http://localhost:5000/api/v1/docs
 
 ## 🔐 Security Features
@@ -210,17 +199,17 @@ http://localhost:5000/api/v1
 ### Provider Endpoints (Authenticated)
 - `GET /provider/listings` - Provider's listings
 - `POST /provider/listings` - Create new listing
-- `PUT /provider/listings/:id` - Update listing
+- `PATCH /provider/listings/:id` - Update listing
 - `GET /provider/bookings` - Incoming requests
 
 ### Admin Endpoints (Admin Only)
 - `GET /admin/stats` - Platform statistics
 - `GET /admin/users` - User management
-- `PATCH /admin/listings/:id` - Listing moderation
+- `PATCH /admin/listings/:id/moderate` - Listing moderation
 - `GET /admin/reports` - Report management
 
 ### Interactive Documentation
-Visit http://localhost:5000/api/v1/docs for complete Swagger documentation.
+Visit http://localhost:5000/api/v1/docs in development. Swagger is disabled in production.
 
 ## 🎨 Frontend Architecture
 
@@ -259,22 +248,13 @@ Visit http://localhost:5000/api/v1/docs for complete Swagger documentation.
    npm start
    ```
 
-### Environment Considerations
+### Vercel and Render
 
-- Set `NODE_ENV=production` for backend
-- Configure production MongoDB connection
-- Set secure cookie settings
-- Configure CORS for production domains
-- Set up reverse proxy (nginx recommended)
-- Configure file upload storage (local or cloud)
-
-### Recommended Production Setup
-
-- **Frontend**: Deploy to Vercel, Netlify, or similar
-- **Backend**: Deploy to Railway, Render, or VPS
-- **Database**: MongoDB Atlas for managed hosting
-- **File Storage**: AWS S3 or Cloudinary for production uploads
-- **Monitoring**: Set up logging and error tracking
+- In Render, select `backend` as the root directory, `npm ci` as the build command, and `npm start` as the start command. Set the health check path to `/api/v1/health`. The production MongoDB credentials must allow index creation because startup creates the declared indexes before serving traffic.
+- In Render, set `NODE_ENV=production`, `MONGODB_URI`, distinct `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values, and `COOKIE_SECURE=true`. Set `APP_URL` to the Render origin and `FRONTEND_ORIGIN` to the Vercel origin.
+- In Vercel, select `frontend` as the root directory. Set `NEXT_PUBLIC_API_URL=/api/v1` and `API_PROXY_ORIGIN=https://your-service.onrender.com` before building. The rewrite keeps browser API requests and session cookies on the frontend origin.
+- Listing photos currently use local disk. `UPLOAD_DIR` controls the write location and `PUBLIC_UPLOAD_URL` controls the URL stored with each photo. For a persistent Render disk, set `UPLOAD_DIR` to its mount path and `PUBLIC_UPLOAD_URL` to the Render origin followed by `/uploads`.
+- Create the admin account with `npm run create-admin` from `backend` using the production environment variables.
 
 ## 🧪 Development
 
@@ -283,7 +263,6 @@ Visit http://localhost:5000/api/v1/docs for complete Swagger documentation.
 **Backend**:
 - `npm run dev` - Development server with file watching
 - `npm start` - Production server
-- `npm run seed` - Load development data
 - `npm run create-admin` - Create admin account
 
 **Frontend**:
@@ -299,13 +278,3 @@ Visit http://localhost:5000/api/v1/docs for complete Swagger documentation.
 - **Validation**: Zod schemas for type-safe validation
 - **Error Handling**: Centralized error handling with custom error types
 - **Security**: Input sanitization and secure coding patterns
-
-## 📊 Platform Statistics
-
-The seeded development data includes:
-- 1 Admin user
-- 2 Provider accounts (verified)
-- 3 Student accounts
-- 8 Approved listings across multiple cities
-- Sample bookings, reviews, and notifications
-

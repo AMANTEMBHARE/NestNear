@@ -49,8 +49,8 @@ export async function createBooking(student, payload) {
 
 export function assertBookingAccess(booking, user) {
   const id = user._id.toString();
-  const isStudent = booking.student.toString() === id;
-  const isProvider = booking.provider.toString() === id;
+  const isStudent = String(booking.student?._id ?? booking.student) === id;
+  const isProvider = String(booking.provider?._id ?? booking.provider) === id;
   const isAdmin = user.role === 'admin';
   if (!isStudent && !isProvider && !isAdmin) {
     throw new ForbiddenError('You cannot access this booking');
@@ -58,8 +58,12 @@ export function assertBookingAccess(booking, user) {
   return { isStudent, isProvider, isAdmin };
 }
 
-export async function transitionBooking(bookingId, user, { status, providerNote }) {
-  const booking = await Booking.findById(bookingId);
+export function transitionBooking(bookingId, user, input) {
+  return Booking.db.transaction((session) => updateBooking(bookingId, user, input, session));
+}
+
+async function updateBooking(bookingId, user, { status, providerNote }, session) {
+  const booking = await Booking.findById(bookingId).session(session);
   if (!booking) throw new NotFoundError('Booking not found');
   const access = assertBookingAccess(booking, user);
 
@@ -77,6 +81,34 @@ export async function transitionBooking(bookingId, user, { status, providerNote 
     }
   }
 
+  if (booking.type === 'stay' && status === BOOKING_STATUS.ACCEPTED) {
+    const listing = await Listing.findById(booking.listing).session(session);
+    if (!listing || listing.status !== LISTING_STATUS.APPROVED ||
+        !listing.isAvailable || listing.occupancy.availableBeds < 1) {
+      throw new ConflictError('This listing no longer has a bed available');
+    }
+    listing.occupancy.availableBeds -= 1;
+    if (listing.occupancy.availableBeds === 0) {
+      listing.isAvailable = false;
+      listing.closedForCapacity = true;
+    }
+    await listing.save({ session });
+  }
+
+  if (booking.type === 'stay' && booking.status === BOOKING_STATUS.ACCEPTED &&
+      status === BOOKING_STATUS.CANCELLED) {
+    const listing = await Listing.findById(booking.listing).select('+closedForCapacity').session(session);
+    if (listing && listing.occupancy.availableBeds < listing.occupancy.totalBeds) {
+      if (listing.occupancy.availableBeds === 0 && listing.closedForCapacity !== false &&
+          listing.status === LISTING_STATUS.APPROVED) {
+        listing.isAvailable = true;
+      }
+      listing.occupancy.availableBeds += 1;
+      listing.closedForCapacity = false;
+      await listing.save({ session });
+    }
+  }
+
   const updated = await Booking.findOneAndUpdate(
     { _id: bookingId, status: booking.status },
     {
@@ -85,18 +117,9 @@ export async function transitionBooking(bookingId, user, { status, providerNote 
         ...(providerNote != null ? { providerNote } : {}),
       },
     },
-    { new: true }
+    { new: true, session }
   );
   if (!updated) throw new ConflictError('Booking was updated by another request. Refresh and try again.');
-
-  if (status === BOOKING_STATUS.ACCEPTED && updated.type === 'stay') {
-    const listing = await Listing.findById(updated.listing);
-    if (listing && listing.occupancy.availableBeds > 0) {
-      listing.occupancy.availableBeds -= 1;
-      if (listing.occupancy.availableBeds === 0) listing.isAvailable = false;
-      await listing.save();
-    }
-  }
 
   await notifyUser({
     userId: updated.student,
@@ -104,7 +127,7 @@ export async function transitionBooking(bookingId, user, { status, providerNote 
     body: `Your ${updated.type} request is now ${status}.`,
     type: 'booking_updated',
     meta: { bookingId: updated._id, status },
-  });
+  }, session);
 
   return updated;
 }
